@@ -7,6 +7,11 @@ import { useI18n } from '../i18n/I18nContext.jsx';
 
 const PRISHTINA = [42.6629, 21.1655];
 
+// Në demo, pllakat e hartës shërbehen bashkë me faqen (tiles/…); përndryshe nga OpenStreetMap.
+const TILES = import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const DEMO = import.meta.env.VITE_DEMO === 'true';
+const tileOpts = DEMO ? { minZoom: 12, maxZoom: 16 } : { maxZoom: 19 };
+
 const pin = (color, icon) => L.divIcon({
   className: 'map-pin',
   html: `<span style="--c:${color}"><i>${icon || ''}</i></span>`,
@@ -34,10 +39,11 @@ export default function PlacesMap({ places = [], selected, height = 480, zoom = 
 
   return (
     <div className="map" style={{ height }}>
-      <MapContainer center={center} zoom={withCoords.length === 1 ? 16 : zoom} scrollWheelZoom={interactive} style={{ height: '100%' }}>
+      <MapContainer center={center} zoom={withCoords.length === 1 ? 16 : zoom} scrollWheelZoom={interactive} style={{ height: '100%' }} {...(DEMO && { minZoom: 12, maxZoom: 16 })}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          url={TILES}
+          {...tileOpts}
         />
         {withCoords.length > 1 && <FitBounds places={withCoords} selected={selected} />}
         {withCoords.map((p) => {

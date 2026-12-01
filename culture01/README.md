@@ -58,6 +58,9 @@ npm run dev               # http://localhost:5173  (/api kalon te porta 4000 pë
 | POST | `/api/subscribe` | Abonim në newsletter |
 | * | `/api/admin/...` | CRUD për vendet, ngjarjet dhe mesazhet (kërkon `Authorization: Bearer <supabase jwt>`) |
 
+## Demo pa server
+`npm run build:demo` (te `client/`) ndërton një version që punon pa API dhe pa Supabase. Të dhënat lexohen nga `002_seed.sql` dhe ngjarjet janë shembuj. Rezultati është `dist-demo/culture01-demo.html`. Harta pret pllakat në `tiles/{z}/{x}/{y}.png` pranë faqes.
+
 ## Deploy
 - **Client**: Netlify ose Vercel (`npm run build` → `dist/`). Vendos `VITE_API_URL=https://api.domeni-yt` dhe shto rregullin SPA `/* → /index.html 200`.
 - **Server**: Render, Railway ose Fly.io. Vendos `CLIENT_ORIGIN=https://domeni-yt`.

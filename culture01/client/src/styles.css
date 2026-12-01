@@ -92,7 +92,7 @@ input, select, textarea { font: inherit; }
 .logo--light .logo__text small { color: #b9c3cf; }
 
 /* ---------- Header ---------- */
-.header { position: sticky; top: 0; z-index: 1000; background: rgba(246, 241, 231, .88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1000; background: rgba(246, 241, 231, .88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .header__inner { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); gap: 20px; }
 .header a { text-decoration: none; }
 .nav { display: flex; gap: 4px; }
@@ -336,3 +336,6 @@ input, select, textarea { font: inherit; }
 .is-muted { opacity: .5; }
 .message { padding: 18px 22px; }
 .message h3 { margin: 8px 0 4px; }
+
+/* ---------- Demo ---------- */
+.demo-bar { background: var(--gold); color: var(--ink); text-align: center; font-size: .8rem; font-weight: 600; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }

@@ -1,6 +1,10 @@
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export async function api(path, { method = 'GET', body, token } = {}) {
+  if (import.meta.env.VITE_DEMO === 'true') {
+    const { demoApi } = await import('./demo.js');
+    return demoApi(path, { method, body });
+  }
   const res = await fetch(`${BASE}/api${path}`, {
     method,
     headers: {

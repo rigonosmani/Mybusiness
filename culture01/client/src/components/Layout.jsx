@@ -19,6 +19,9 @@ export default function Layout() {
 
   return (
     <I18nProvider lang={lang}>
+      {import.meta.env.VITE_DEMO === 'true' && (
+        <div className="demo-bar">Version demo · të dhënat e ngjarjeve janë shembuj · koordinatat janë të përafërta</div>
+      )}
       <Header />
       <main id="main"><Outlet /></main>
       <Footer />
