@@ -30,7 +30,9 @@
   .ch .grp { color:var(--muted); font-size:12px; }
   main { padding:16px; overflow-y:auto; min-width:0; }
   .player { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:16/9; max-width:100%; }
-  video { width:100%; height:100%; display:block; background:#000; }
+  video, iframe { width:100%; height:100%; display:block; background:#000; border:0; }
+  [hidden] { display:none !important; }
+  a.btn { padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font-size:14px; text-decoration:none; }
   .live { position:absolute; top:10px; left:10px; background:var(--err); color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:4px; display:none; }
   .now { display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
   .now h2 { font-size:18px; margin:0; flex:1 1 auto; }
@@ -68,10 +70,12 @@
   <main>
     <div class="player">
       <video id="video" controls playsinline muted></video>
+      <iframe id="yt" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe>
       <span class="live" id="live">LIVE</span>
     </div>
     <div class="now">
       <h2 id="nowName">—</h2>
+      <a id="ytLink" class="btn" target="_blank" rel="noopener" hidden>Hap në YouTube</a>
       <select id="quality" title="Cilësia"><option value="-1">Auto</option></select>
     </div>
     <div class="status" id="status">Zgjidh një kanal.</div>
@@ -159,6 +163,15 @@
     $('list').innerHTML = html || '<div class="empty">Asnjë kanal.</div>';
   }
 
+  function youtubeEmbed(url) {
+    var m, p = '?autoplay=1&mute=1&playsinline=1';
+    if ((m = url.match(/^youtube:(UC[\w-]{22})$/)) || (m = url.match(/youtube\.com\/(?:channel\/|embed\/live_stream\?channel=)(UC[\w-]{22})/)))
+      return { embed: 'https://www.youtube.com/embed/live_stream' + p.replace('?', '?channel=' + m[1] + '&'), page: 'https://www.youtube.com/channel/' + m[1] + '/live' };
+    if ((m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|live\/))([\w-]{11})/)))
+      return { embed: 'https://www.youtube.com/embed/' + m[1] + p, page: 'https://www.youtube.com/watch?v=' + m[1] };
+    return null;
+  }
+
   // ---------- Luajtja ----------
   function play(i) {
     var c = channels[i]; if (!c) return;
@@ -166,6 +179,18 @@
     if (hls) { hls.destroy(); hls = null; }
     qSel.innerHTML = '<option value="-1">Auto</option>'; liveEl.style.display = 'none';
     setStatus('Duke hapur ' + c.name + '…');
+
+    // YouTube: "youtube:KANAL_ID" (live i kanalit) ose çdo link youtube.com / youtu.be
+    var yt = youtubeEmbed(c.url), ytFrame = $('yt'), ytLink = $('ytLink');
+    if (yt) {
+      video.pause(); video.removeAttribute('src'); video.load(); video.hidden = true;
+      ytFrame.hidden = false; ytFrame.src = yt.embed;
+      ytLink.hidden = false; ytLink.href = yt.page;
+      qSel.hidden = true;
+      setStatus('YouTube zyrtar. Nëse kanali nuk është live tani, YouTube e tregon këtë brenda player-it.', 'ok');
+      return;
+    }
+    ytFrame.hidden = true; ytFrame.removeAttribute('src'); ytLink.hidden = true; video.hidden = false; qSel.hidden = false;
 
     if (location.protocol === 'https:' && c.url.indexOf('http://') === 0) {
       setStatus('Ky kanal është http://. Faqet https lejojnë vetëm stream-e https://.', 'err'); return;
