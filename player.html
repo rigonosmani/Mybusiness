@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLS Player</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --text:#e8eaf0; --muted:#8a90a0; --accent:#3b82f6; --err:#ef4444; --ok:#22c55e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 12px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  input { flex:1 1 280px; min-width:0; padding:10px 12px; border-radius:8px; border:1px solid #2a2f3a; background:var(--panel); color:var(--text); }
+  button, select { padding:10px 14px; border-radius:8px; border:0; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+  select { background:var(--panel); border:1px solid #2a2f3a; }
+  .player { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:16/9; }
+  video { width:100%; height:100%; display:block; background:#000; }
+  .live { position:absolute; top:10px; left:10px; background:var(--err); color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:4px; display:none; }
+  .status { margin-top:10px; color:var(--muted); font-size:13px; }
+  .status.err { color:var(--err); } .status.ok { color:var(--ok); }
+  .presets { margin-top:14px; font-size:13px; color:var(--muted); }
+  .presets a { color:var(--accent); cursor:pointer; margin-right:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>HLS Player (test)</h1>
+  <div class="bar">
+    <input id="url" type="url" placeholder="Ngjit linkun .m3u8 ose .mp4 këtu">
+    <button id="load">Luaj</button>
+    <select id="quality" title="Cilësia"><option value="-1">Auto</option></select>
+  </div>
+  <div class="player">
+    <video id="video" controls playsinline muted></video>
+    <span class="live" id="live">LIVE</span>
+  </div>
+  <div class="status" id="status">Gati.</div>
+  <div class="presets">
+    Stream-e testi:
+    <a data-src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Mux VOD (shumë cilësi)</a>
+    <a data-src="https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8">Akamai LIVE</a>
+    <a data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">MP4</a>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+(function () {
+  var video = document.getElementById('video');
+  var input = document.getElementById('url');
+  var qSel = document.getElementById('quality');
+  var statusEl = document.getElementById('status');
+  var liveEl = document.getElementById('live');
+  var hls = null;
+
+  function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
+
+  function resetQuality() { qSel.innerHTML = '<option value="-1">Auto</option>'; }
+
+  function load(src) {
+    if (!src) { setStatus('Shkruaj një link.', 'err'); return; }
+    if (hls) { hls.destroy(); hls = null; }
+    resetQuality(); liveEl.style.display = 'none';
+    setStatus('Duke ngarkuar…');
+
+    var isHls = /\.m3u8(\?|$)/i.test(src);
+    if (isHls && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ lowLatencyMode: true, backBufferLength: 60 });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function (e, data) {
+        data.levels.forEach(function (l, i) {
+          var o = document.createElement('option');
+          o.value = i; o.textContent = (l.height ? l.height + 'p' : 'Niveli ' + i) + (l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : '');
+          qSel.appendChild(o);
+        });
+        video.play().catch(function () {});
+        setStatus('Po luhet · ' + data.levels.length + ' cilësi', 'ok');
+      });
+      hls.on(Hls.Events.LEVEL_LOADED, function (e, data) {
+        liveEl.style.display = data.details.live ? 'block' : 'none';
+      });
+      hls.on(Hls.Events.ERROR, function (e, data) {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { setStatus('Gabim rrjeti, po provoj prapë… (' + data.details + ')', 'err'); hls.startLoad(); }
+        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { setStatus('Gabim media, po rikuperoj…', 'err'); hls.recoverMediaError(); }
+        else { setStatus('Gabim fatal: ' + data.details, 'err'); hls.destroy(); hls = null; }
+      });
+    } else {
+      // Safari/iOS luan HLS vetë; MP4 luhet direkt
+      video.src = src;
+      video.play().then(function () { setStatus('Po luhet', 'ok'); })
+        .catch(function () { setStatus('Shtyp ▶ për të filluar', ''); });
+    }
+    try { history.replaceState(null, '', '?src=' + encodeURIComponent(src)); } catch (e) {}
+  }
+
+  qSel.addEventListener('change', function () { if (hls) hls.currentLevel = parseInt(qSel.value, 10); });
+  document.getElementById('load').addEventListener('click', function () { load(input.value.trim()); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(input.value.trim()); });
+  document.querySelectorAll('.presets a').forEach(function (a) {
+    a.addEventListener('click', function () { input.value = a.dataset.src; load(a.dataset.src); });
+  });
+  video.addEventListener('error', function () { if (!hls) setStatus('Videoja nuk u ngarkua (link i gabuar ose CORS).', 'err'); });
+
+  var initial = new URLSearchParams(location.search).get('src') || 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
+  input.value = initial; load(initial);
+})();
+</script>
+</body>
+</html>
