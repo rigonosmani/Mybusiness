@@ -83,6 +83,14 @@
       });
       hls.on(Hls.Events.ERROR, function (e, data) {
         if (!data.fatal) return;
+        var code = data.response && data.response.code;
+        if (data.details === 'manifestLoadError' || data.details === 'manifestLoadTimeOut' || data.details === 'manifestParsingError') {
+          setStatus((code === 403 || code === 401)
+            ? 'Serveri e refuzoi (' + code + '): ky stream nuk lejon të luhet në faqe të tjera.'
+            : code === 404 ? 'Linku nuk ekziston (404). Kontrollo adresën.'
+            : 'Linku nuk u hap (' + (code || 'CORS ose rrjet') + '). Serveri ndoshta nuk lejon faqe të tjera.', 'err');
+          hls.destroy(); hls = null; return;
+        }
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { setStatus('Gabim rrjeti, po provoj prapë… (' + data.details + ')', 'err'); hls.startLoad(); }
         else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { setStatus('Gabim media, po rikuperoj…', 'err'); hls.recoverMediaError(); }
         else { setStatus('Gabim fatal: ' + data.details, 'err'); hls.destroy(); hls = null; }
