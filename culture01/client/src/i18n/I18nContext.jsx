@@ -9,7 +9,10 @@ export function I18nProvider({ lang, children }) {
   const current = LANGS.some((l) => l.code === lang) ? lang : DEFAULT_LANG;
 
   const t = useCallback(
-    (key) => lookup(translations[current], key) ?? lookup(translations.en, key) ?? lookup(translations.sq, key) ?? key,
+    (key, vars) => {
+      const s = lookup(translations[current], key) ?? lookup(translations.en, key) ?? lookup(translations.sq, key) ?? key;
+      return vars && typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : s;
+    },
     [current],
   );
 

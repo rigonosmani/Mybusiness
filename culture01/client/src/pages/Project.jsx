@@ -6,23 +6,23 @@ export default function Project() {
   const partners = useFetch('/partners');
   return (
     <>
-      <section className="page-head">
-        <div className="container narrow">
-          <span className="eyebrow">Besart Vllahinja B.I.</span>
+      <section className="pagehead">
+        <div className="wrap wrap--narrow">
+          <span className="mono kicker">Besart Vllahinja B.I.</span>
           <h1>{t('project.title')}</h1>
           <p className="lead">{t('project.lead')}</p>
         </div>
       </section>
       <section className="section">
-        <div className="container narrow prose">
+        <div className="wrap wrap--narrow prose">
           <p>{t('project.p1')}</p>
           <p>{t('project.p2')}</p>
           <h2>{t('project.goals')}</h2>
           <ul className="goals">
-            {['g1', 'g2', 'g3', 'g4'].map((g, i) => <li key={g}><span>0{i + 1}</span>{t(`project.${g}`)}</li>)}
+            {['g1', 'g2', 'g3', 'g4'].map((g) => <li key={g}>{t(`project.${g}`)}</li>)}
           </ul>
           <h2>{t('home.partners')}</h2>
-          <dl className="facts">
+          <dl className="credits credits--light">
             {partners.data?.map((p) => (
               <div key={p.id}>
                 <dt>{tr(p.role)}</dt>

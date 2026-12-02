@@ -1,117 +1,199 @@
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.jsx';
 import { useFetch } from '../lib/useFetch.js';
+import { catalogNo, fmtCoord } from '../lib/geo.js';
+import CityMap from '../components/CityMap.jsx';
+import CategoryFilter from '../components/CategoryFilter.jsx';
 import PlaceCard from '../components/PlaceCard.jsx';
+import PlaceImage from '../components/PlaceImage.jsx';
 import EventCard from '../components/EventCard.jsx';
-import PlacesMap from '../components/PlacesMap.jsx';
+import TourCard from '../components/TourCard.jsx';
 import Newsletter from '../components/Newsletter.jsx';
-import { Loading, ErrorBox } from '../components/Status.jsx';
-import { LANGS } from '../i18n/translations.js';
+import Icon from '../components/Icon.jsx';
+
+const normalize = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function Spotlight({ place, onClose }) {
+  const { tr, t, path } = useI18n();
+  if (!place) return null;
+  return (
+    <aside className="spotlight" aria-live="polite">
+      <button type="button" className="spotlight__close" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={18} /></button>
+      <PlaceImage place={place} className="spotlight__img" />
+      <div className="spotlight__body">
+        <span className="mono">{catalogNo(place.catalog_no)} · {tr(place.categories?.[0]?.name)}</span>
+        <h3>{place.name}</h3>
+        <p>{tr(place.summary)}</p>
+        <Link to={path(`vendet/${place.slug}`)} className="btn btn--gold btn--sm">{t('common.readMore')} <Icon name="arrow" size={16} /></Link>
+      </div>
+    </aside>
+  );
+}
 
 export default function Home() {
   const { t, tr, path } = useI18n();
+  const navigate = useNavigate();
   const places = useFetch('/places');
   const categories = useFetch('/categories');
-  const events = useFetch('/events?upcoming=true&limit=4');
+  const events = useFetch('/events?upcoming=true&limit=8');
+  const tours = useFetch('/tours');
   const partners = useFetch('/partners');
 
+  const [category, setCategory] = useState('');
+  const [selected, setSelected] = useState(null);
+  const [q, setQ] = useState('');
+
   const all = places.data || [];
-  const featured = all.filter((p) => p.featured).slice(0, 6);
+  const shown = useMemo(() => all.filter((p) => !category || p.categories.some((c) => c.slug === category)), [all, category]);
+  const featured = all.filter((p) => p.featured);
+  const counts = useMemo(() => {
+    const c = { all: all.length };
+    all.forEach((p) => p.categories.forEach((x) => { c[x.slug] = (c[x.slug] || 0) + 1; }));
+    return c;
+  }, [all]);
+  const matches = q.trim() ? all.filter((p) => normalize(`${p.name} ${tr(p.subtitle)}`).includes(normalize(q))).slice(0, 6) : [];
 
   return (
     <>
       <section className="hero">
-        <div className="container hero__inner">
-          <div className="hero__copy">
-            <span className="eyebrow">{t('hero.eyebrow')}</span>
-            <h1>{t('hero.title')}</h1>
-            <p className="lead">{t('hero.text')}</p>
-            <div className="hero__cta">
-              <Link to={path('harta')} className="btn btn--lg">{t('hero.ctaMap')}</Link>
-              <Link to={path('ngjarjet')} className="btn btn--ghost btn--lg">{t('hero.ctaEvents')}</Link>
-            </div>
-            <dl className="stats">
-              <div><dt>{all.length || '—'}</dt><dd>{t('stats.places')}</dd></div>
-              <div><dt>{categories.data?.length || '—'}</dt><dd>{t('stats.categories')}</dd></div>
-              <div><dt>{LANGS.length}</dt><dd>{t('stats.languages')}</dd></div>
-            </dl>
+        <CityMap places={shown} selected={selected} onSelect={setSelected} height="100%" zoom={15} center={[42.6628, 21.1555]} className="hero__map" />
+        <div className="hero__veil" aria-hidden="true" />
+        <div className="hero__panel">
+          <span className="mono hero__coord">{fmtCoord(42.6629, 21.1655)}</span>
+          <h1>
+            {t('hero.titleA')}
+            <em>{t('hero.titleB')}</em>
+          </h1>
+          <p className="hero__lead">{t('hero.text')}</p>
+
+          <div className="search">
+            <Icon name="search" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('hero.search')}
+              aria-label={t('hero.search')}
+              onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) navigate(path(`vendet/${matches[0].slug}`)); }}
+            />
+            {matches.length > 0 && (
+              <ul className="search__results">
+                {matches.map((p) => (
+                  <li key={p.slug}>
+                    <button type="button" onClick={() => { setSelected(p); setQ(''); }}>
+                      <PlaceImage place={p} className="search__thumb" />
+                      <span><b>{p.name}</b><small>{tr(p.categories[0]?.name)}</small></span>
+                      <span className="mono">{catalogNo(p.catalog_no)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <div className="hero__art" aria-hidden="true">
-            <div className="hero__ring" />
-            <div className="hero__tile hero__tile--1">🏛️</div>
-            <div className="hero__tile hero__tile--2">🎭</div>
-            <div className="hero__tile hero__tile--3">🗿</div>
-            <div className="hero__tile hero__tile--4">🎨</div>
-            <div className="hero__pin">
-              <svg viewBox="0 0 40 48"><path d="M20 2C10.1 2 2 9.8 2 19.5 2 32.6 20 46 20 46s18-13.4 18-26.5C38 9.8 29.9 2 20 2z" fill="#E63946" /><circle cx="20" cy="19" r="7" fill="#F6F1E7" /></svg>
-            </div>
-          </div>
+
+          <CategoryFilter categories={categories.data || []} value={category} onChange={(v) => { setCategory(v); setSelected(null); }} counts={counts} dark />
         </div>
+        <Spotlight place={selected} onClose={() => setSelected(null)} />
       </section>
+
+      <div className="ticker" aria-hidden="true">
+        <div className="ticker__track">
+          {[...all, ...all].map((p, i) => (
+            <span key={`${p.slug}-${i}`}><b>{catalogNo(p.catalog_no)}</b> {p.name}</span>
+          ))}
+        </div>
+      </div>
 
       <section className="section">
-        <div className="container">
-          <h2 className="section__title">{t('home.categories')}</h2>
-          <div className="cat-grid">
-            {categories.data?.map((c) => (
-              <Link key={c.slug} to={path(`vendet?kategoria=${c.slug}`)} className="cat-tile" style={{ '--c': c.color }}>
-                <span className="cat-tile__icon">{c.icon}</span>
-                <span>{tr(c.name)}</span>
-                <small>{all.filter((p) => p.categories.some((x) => x.slug === c.slug)).length}</small>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section section--alt">
-        <div className="container">
-          <div className="section__head">
+        <div className="wrap">
+          <header className="section__head">
             <div>
-              <h2 className="section__title">{t('home.featured')}</h2>
-              <p className="muted">{t('home.featuredText')}</p>
+              <span className="mono kicker">{t('home.collectionKicker')}</span>
+              <h2>{t('home.featured')}</h2>
             </div>
-            <Link to={path('vendet')} className="link-arrow">{t('common.seeAll')} →</Link>
-          </div>
-          {places.loading && <Loading />}
-          {places.error && <ErrorBox error={places.error} />}
-          <div className="grid">{featured.map((p) => <PlaceCard key={p.slug} place={p} />)}</div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="container split">
-          <div>
-            <h2 className="section__title">{t('home.upcoming')}</h2>
-            {events.loading && <Loading />}
-            {events.data?.length === 0 && <p className="muted">{t('home.noUpcoming')}</p>}
-            <div className="event-list">{events.data?.map((e) => <EventCard key={e.slug} event={e} />)}</div>
-            <Link to={path('ngjarjet')} className="link-arrow">{t('common.seeAll')} →</Link>
-          </div>
-          <div className="map-teaser">
-            <h2 className="section__title">{t('home.mapTitle')}</h2>
-            <p className="muted">{t('home.mapText')}</p>
-            <PlacesMap places={all} height={340} interactive={false} />
-            <Link to={path('harta')} className="btn">{t('hero.ctaMap')}</Link>
+            <Link to={path('vendet')} className="link-arrow">{t('home.allPlaces', { n: all.length })} <Icon name="arrow" size={18} /></Link>
+          </header>
+          <div className="mosaic">
+            {featured.map((p, i) => <PlaceCard key={p.slug} place={p} size={i === 0 ? 'lg' : 'md'} />)}
           </div>
         </div>
       </section>
 
-      {partners.data?.length > 0 && (
-        <section className="section section--alt">
-          <div className="container">
-            <h2 className="section__title center">{t('home.partners')}</h2>
-            <div className="partners">
-              {partners.data.map((p) => (
-                <a key={p.id} href={p.website} target="_blank" rel="noreferrer" className="partner">
-                  <small>{tr(p.role)}</small>
-                  {p.logo_url ? <img src={p.logo_url} alt={p.name} /> : <strong>{p.name}</strong>}
-                </a>
-              ))}
-            </div>
+      {tours.data?.length > 0 && (
+        <section className="section section--night">
+          <div className="wrap">
+            <header className="section__head">
+              <div>
+                <span className="mono kicker">{t('tours.kicker')}</span>
+                <h2>{t('tours.title')}</h2>
+              </div>
+              <p className="section__aside">{t('tours.text')}</p>
+            </header>
+            <div className="tours">{tours.data.map((tour) => <TourCard key={tour.slug} tour={tour} />)}</div>
           </div>
         </section>
       )}
+
+      <section className="section">
+        <div className="wrap">
+          <header className="section__head">
+            <div>
+              <span className="mono kicker">{t('home.indexKicker')}</span>
+              <h2>{t('home.categories')}</h2>
+            </div>
+          </header>
+          <ol className="index">
+            {categories.data?.map((c) => {
+              const sample = all.find((p) => p.categories[0]?.slug === c.slug && p.images?.length);
+              return (
+                <li key={c.slug} style={{ '--c': c.color }}>
+                  <Link to={path(`vendet?kategoria=${c.slug}`)}>
+                    <span className="index__icon"><Icon name={c.icon} size={22} /></span>
+                    <span className="index__name">{tr(c.name)}</span>
+                    <span className="index__count mono">{String(counts[c.slug] || 0).padStart(2, '0')}</span>
+                    {sample && <PlaceImage place={sample} className="index__peek" />}
+                    <Icon name="arrow" className="index__arrow" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <section className="section section--stone">
+        <div className="wrap">
+          <header className="section__head">
+            <div>
+              <span className="mono kicker">{t('home.eventsKicker')}</span>
+              <h2>{t('home.upcoming')}</h2>
+            </div>
+            <Link to={path('ngjarjet')} className="link-arrow">{t('home.calendar')} <Icon name="arrow" size={18} /></Link>
+          </header>
+          {events.data?.length === 0 && <p className="muted">{t('home.noUpcoming')}</p>}
+          <div className="rail">{events.data?.map((e) => <EventCard key={e.slug} event={e} variant="tile" />)}</div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap about">
+          <div>
+            <span className="mono kicker">{t('nav.project')}</span>
+            <h2>{t('project.title')}</h2>
+            <p className="lead">{t('project.lead')}</p>
+            <Link to={path('projekti')} className="link-arrow">{t('home.aboutMore')} <Icon name="arrow" size={18} /></Link>
+          </div>
+          <dl className="credits">
+            {partners.data?.map((p) => (
+              <div key={p.id}>
+                <dt>{tr(p.role)}</dt>
+                <dd><a href={p.website} target="_blank" rel="noreferrer">{p.name}</a></dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
       <Newsletter />
     </>

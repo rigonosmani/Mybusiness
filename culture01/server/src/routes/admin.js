@@ -18,13 +18,15 @@ const slug = z.string().regex(/^[a-z0-9-]+$/).max(120);
 const placeBody = z.object({
   slug,
   name: z.string().min(2).max(200),
+  catalog_no: z.number().int().positive().nullish(),
+  subtitle: i18n.optional(),
   summary: i18n.optional(),
   description: i18n.optional(),
   address: z.string().max(300).nullish(),
   lat: z.number().min(-90).max(90).nullish(),
   lng: z.number().min(-180).max(180).nullish(),
-  image_url: z.string().url().nullish(),
-  gallery: z.array(z.string().url()).optional(),
+  images: z.array(z.string().max(500)).max(20).optional(), // e para = kopertina
+  legacy_url: z.string().url().nullish(),
   year_built: z.string().max(50).nullish(),
   opening_hours: z.string().max(300).nullish(),
   website: z.string().url().nullish(),
@@ -45,7 +47,7 @@ async function setPlaceCategories(placeId, categorySlugs) {
 router.get('/me', (req, res) => res.json({ id: req.user.id, email: req.user.email, profile: req.user.profile }));
 
 router.get('/places', asyncHandler(async (_req, res) => {
-  res.json(unwrap(await supabase.from('places_with_categories').select('*').order('name')));
+  res.json(unwrap(await supabase.from('places_with_categories').select('*').order('catalog_no')));
 }));
 
 router.post('/places', asyncHandler(async (req, res) => {

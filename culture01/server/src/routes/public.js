@@ -18,6 +18,10 @@ router.get('/partners', asyncHandler(async (_req, res) => {
   res.json(unwrap(await supabase.from('partners').select('*').order('sort_order')));
 }));
 
+router.get('/tours', asyncHandler(async (_req, res) => {
+  res.json(unwrap(await supabase.from('tours_with_stops').select('*').eq('published', true).order('sort_order')));
+}));
+
 const placesQuery = z.object({
   category: z.string().max(50).optional(),
   q: z.string().max(100).optional(),
@@ -28,9 +32,9 @@ router.get('/places', asyncHandler(async (req, res) => {
   const { category, q, featured } = placesQuery.parse(req.query);
   let query = supabase
     .from('places_with_categories')
-    .select('id, slug, name, summary, lat, lng, image_url, featured, categories')
+    .select('id, slug, catalog_no, name, subtitle, summary, lat, lng, images, featured, categories')
     .eq('published', true)
-    .order('name');
+    .order('catalog_no');
   if (featured === 'true') query = query.eq('featured', true);
   if (q) query = query.ilike('name', `%${q.replace(/[%_,()]/g, '')}%`);
   let places = unwrap(await query);
@@ -64,7 +68,7 @@ router.get('/events', asyncHandler(async (req, res) => {
   const { month, year, type, upcoming, limit } = eventsQuery.parse(req.query);
   let query = supabase
     .from('events')
-    .select('id, slug, title, type, starts_at, ends_at, venue_name, image_url, price, place:places(slug, name)')
+    .select('id, slug, title, type, starts_at, ends_at, venue_name, image_url, price, place:places(slug, name, images)')
     .eq('published', true)
     .order('starts_at')
     .limit(limit);
@@ -84,7 +88,7 @@ router.get('/events', asyncHandler(async (req, res) => {
 
 router.get('/events/:slug', asyncHandler(async (req, res) => {
   const event = unwrap(await supabase
-    .from('events').select('*, place:places(slug, name, address, lat, lng)')
+    .from('events').select('*, place:places(slug, name, subtitle, address, lat, lng, images)')
     .eq('slug', req.params.slug).eq('published', true).maybeSingle());
   if (!event) throw httpError(404, 'Ngjarja nuk u gjet');
   res.json(event);

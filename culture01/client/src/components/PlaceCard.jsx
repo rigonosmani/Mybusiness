@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext.jsx';
+import { catalogNo } from '../lib/geo.js';
 import PlaceImage from './PlaceImage.jsx';
 
-export default function PlaceCard({ place }) {
+export default function PlaceCard({ place, size = 'md' }) {
   const { tr, path } = useI18n();
+  const cat = place.categories?.[0];
   return (
-    <Link to={path(`vendet/${place.slug}`)} className="card place-card">
-      <PlaceImage place={place} />
-      <div className="card__body">
-        <div className="tags">
-          {place.categories?.map((c) => (
-            <span key={c.slug} className="tag" style={{ '--c': c.color }}>{tr(c.name)}</span>
-          ))}
-        </div>
+    <Link to={path(`vendet/${place.slug}`)} className={`pcard pcard--${size}`}>
+      <div className="pcard__media">
+        <PlaceImage place={place} />
+        <span className="pcard__no">{catalogNo(place.catalog_no)}</span>
+      </div>
+      <div className="pcard__body">
+        <span className="pcard__cat" style={{ '--c': cat?.color }}>{cat && tr(cat.name)}</span>
         <h3>{place.name}</h3>
-        {tr(place.summary) && <p>{tr(place.summary)}</p>}
+        {tr(place.subtitle) && tr(place.subtitle) !== place.name && <p>{tr(place.subtitle)}</p>}
       </div>
     </Link>
   );

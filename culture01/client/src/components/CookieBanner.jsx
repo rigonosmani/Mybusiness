@@ -9,11 +9,11 @@ export default function CookieBanner() {
   if (choice) return null;
   const save = (v) => { try { localStorage.setItem('cookie-consent', v); } catch { /* ignore */ } setChoice(v); };
   return (
-    <div className="cookie" role="dialog" aria-live="polite">
-      <p>🍪 {t('cookie.text')}</p>
+    <div className="cookie" role="dialog" aria-live="polite" aria-label="Cookies">
+      <p>{t('cookie.text')}</p>
       <div>
-        <button className="btn btn--ghost btn--sm" onClick={() => save('denied')}>{t('cookie.deny')}</button>
-        <button className="btn btn--sm" onClick={() => save('accepted')}>{t('cookie.accept')}</button>
+        <button type="button" className="btn btn--ghost-light btn--sm" onClick={() => save('denied')}>{t('cookie.deny')}</button>
+        <button type="button" className="btn btn--gold btn--sm" onClick={() => save('accepted')}>{t('cookie.accept')}</button>
       </div>
     </div>
   );

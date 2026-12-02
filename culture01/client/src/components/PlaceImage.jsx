@@ -1,14 +1,16 @@
-// Foto e vendit, ose një "poster" i gjeneruar me ngjyrën e kategorisë kur mungon fotoja.
-export default function PlaceImage({ place, className = '' }) {
-  const cat = place.categories?.[0];
-  if (place.image_url) {
-    return <img className={`place-img ${className}`} src={place.image_url} alt={place.name} loading="lazy" />;
+import Icon from './Icon.jsx';
+import { asset } from '../lib/asset.js';
+
+// Fotoja kryesore e vendit; kur mungon, një kartë me ikonën e kategorisë.
+export default function PlaceImage({ place, index = 0, className = '', sizes }) {
+  const src = place.images?.[index];
+  if (src) {
+    return <img className={`place-img ${className}`} src={asset(src)} alt={place.name} loading="lazy" decoding="async" sizes={sizes} />;
   }
-  const color = cat?.color || '#1F3A5F';
+  const cat = place.categories?.[0];
   return (
-    <div className={`place-img place-img--placeholder ${className}`} style={{ '--c': color }} aria-hidden="true">
-      <span className="place-img__icon">{cat?.icon || '📍'}</span>
-      <span className="place-img__initials">{place.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('')}</span>
+    <div className={`place-img place-img--empty ${className}`} style={{ '--c': cat?.color || 'var(--gold)' }} aria-hidden="true">
+      <Icon name={cat?.icon || 'pin'} size={40} />
     </div>
   );
 }

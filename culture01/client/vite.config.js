@@ -3,11 +3,13 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  // demo: rrugë relative, që faqja të punojë nga çdo dosje
+  base: mode === 'demo' ? './' : '/',
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:4000' },
+    fs: { allow: ['..'] }, // demo lexon supabase/seed/*.json
   },
-  // `npm run build:demo` → një skedar i vetëm JS, pa server (për live preview)
   build: mode === 'demo'
     ? { outDir: 'dist-demo', rollupOptions: { output: { inlineDynamicImports: true } } }
     : {},

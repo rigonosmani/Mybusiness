@@ -10,6 +10,7 @@ culture01/
 ```
 
 ## Çfarë përmban
+- **Harta e markës** me 57 vende të numëruara si në katalog, 3 itinerare këmbësore me distancë dhe kohë ecjeje, dhe vendet e afërta te çdo faqe.
 - **6 gjuhë** në URL: `/sq`, `/en`, `/de`, `/it`, `/tr`, `/sr`. Shqip dhe anglisht janë të plota. Në gjuhët e tjera janë përkthyer vetëm menyja dhe titujt kryesorë; pjesa tjetër shfaqet në anglisht.
 - **Ballina**: hero, kategoritë, vendet e zgjedhura, ngjarjet e ardhshme, harta, partnerët, newsletter.
 - **Harta interaktive** (`/sq/harta`): të gjitha vendet me shenja me ngjyra sipas kategorisë, filtër dhe listë anësore.
@@ -17,6 +18,13 @@ culture01/
 - **Kalendari i ngjarjeve** (`/sq/ngjarjet`): navigim muaj pas muaji, ngjarjet e grupuara sipas ditës, faqe detaje për çdo ngjarje.
 - **Projekti**, **Kontakt** (formular që ruhet në databazë, me honeypot kundër spam-it), **Privatësia**, banner për cookies.
 - **Paneli i adminit** (`/admin`): login me Supabase Auth; shto/fshih/fshij ngjarje, publiko ose fshih vende, lexo mesazhet e kontaktit.
+
+## Përmbajtja dhe harta
+- `supabase/seed/places.json`: 57 vendet me tekstet origjinale (SQ + EN), koordinatat e sakta dhe fotot nga culture01.net. Kategoritë dhe itineraret (`tours.json`) janë shtuar këtu.
+- `node supabase/seed/generate-seed.mjs` e rigjeneron `migrations/002_seed.sql` nga këto skedarë.
+- Fotot janë te `client/public/images/places/` (WebP, ≤1200 px). Në prodhim mund t'i zhvendosni në Supabase Storage dhe të ndryshoni `images` në databazë.
+- Harta vizatohet nga `client/public/map/prishtina.json`, me rrugët, ndërtesat, parqet dhe lumenjtë e Prishtinës nga OpenStreetMap (© OpenStreetMap contributors, ODbL), me ngjyrat e markës. Nuk kërkon çelës API dhe nuk varet nga shërbime pllakash.
+- Tri vende (Galeria Qahili, Parku Arkeologjik Ulpiana, Tyrbja e Shehlerëve) nuk kishin foto në faqen e vjetër.
 
 ## Konfigurimi
 

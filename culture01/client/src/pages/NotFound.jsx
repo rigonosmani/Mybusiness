@@ -5,10 +5,10 @@ export default function NotFound() {
   const { t, path } = useI18n();
   return (
     <section className="section center">
-      <div className="container narrow">
+      <div className="wrap wrap--narrow">
         <p className="big-404">404</p>
         <h1>{t('common.notFound')}</h1>
-        <Link to={path()} className="btn">{t('common.goHome')}</Link>
+        <Link to={path()} className="btn btn--night">{t('common.goHome')}</Link>
       </div>
     </section>
   );

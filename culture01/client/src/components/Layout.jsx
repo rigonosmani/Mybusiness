@@ -20,7 +20,7 @@ export default function Layout() {
   return (
     <I18nProvider lang={lang}>
       {import.meta.env.VITE_DEMO === 'true' && (
-        <div className="demo-bar">Version demo · të dhënat e ngjarjeve janë shembuj · koordinatat janë të përafërta</div>
+        <div className="demo-bar">Demo · tekstet, fotot dhe koordinatat janë nga culture01.net · ngjarjet janë shembuj</div>
       )}
       <Header />
       <main id="main"><Outlet /></main>

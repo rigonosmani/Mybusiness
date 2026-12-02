@@ -1,15 +1,19 @@
-export default function Logo({ light = false }) {
+// Shenja: një pikë në hartë e formuar nga "0" dhe "1" – Culture01.
+export default function Logo({ compact = false }) {
   return (
-    <span className={`logo ${light ? 'logo--light' : ''}`}>
-      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="currentColor" className="logo__bg" />
-        <path d="M20 7.5c-5.5 0-10 4.3-10 9.7C10 24.5 20 34 20 34s10-9.5 10-16.8c0-5.4-4.5-9.7-10-9.7z" fill="#E63946" />
-        <circle cx="20" cy="17.5" r="4" fill="#F6F1E7" />
+    <span className="logo">
+      <svg viewBox="0 0 44 44" width="38" height="38" aria-hidden="true">
+        <circle cx="22" cy="22" r="21" fill="var(--gold)" />
+        <circle cx="17" cy="22" r="8" fill="none" stroke="var(--night)" strokeWidth="4" />
+        <path d="M30 13v18" stroke="var(--night)" strokeWidth="4" strokeLinecap="round" />
+        <path d="M27 15.5l3-2.5" stroke="var(--night)" strokeWidth="4" strokeLinecap="round" />
       </svg>
-      <span className="logo__text">
-        <strong>Culture<em>01</em></strong>
-        <small>Harta Kulturore</small>
-      </span>
+      {!compact && (
+        <span className="logo__text">
+          <strong>culture01</strong>
+          <small>Harta kulturore · Prishtinë</small>
+        </span>
+      )}
     </span>
   );
 }

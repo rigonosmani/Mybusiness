@@ -43,14 +43,16 @@ create table if not exists public.categories (
 create table if not exists public.places (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique,
-  name          text not null,
+  catalog_no    int unique,                -- numri në katalog: Nr. 001
+  name          text not null,             -- emri i përveçëm (shqip)
+  subtitle      jsonb not null default '{}'::jsonb,
   summary       jsonb not null default '{}'::jsonb,
   description   jsonb not null default '{}'::jsonb,
   address       text,
   lat           double precision,
   lng           double precision,
-  image_url     text,
-  gallery       text[] not null default '{}',
+  images        text[] not null default '{}', -- e para është kopertina
+  legacy_url    text,                      -- adresa në faqen e vjetër (për redirect)
   year_built    text,
   opening_hours text,
   website       text,
@@ -91,6 +93,24 @@ create table if not exists public.events (
 create index if not exists events_starts_at_idx on public.events (starts_at);
 create trigger events_updated_at before update on public.events
   for each row execute function public.set_updated_at();
+
+-- ---------- Tours (itineraret këmbësore) ------------------------
+create table if not exists public.tours (
+  id          serial primary key,
+  slug        text not null unique,
+  name        jsonb not null,
+  description jsonb not null default '{}'::jsonb,
+  color       text not null default '#FFC72C',
+  sort_order  int not null default 0,
+  published   boolean not null default true
+);
+
+create table if not exists public.tour_stops (
+  tour_id  int  references public.tours (id) on delete cascade,
+  place_id uuid references public.places (id) on delete cascade,
+  position int  not null,
+  primary key (tour_id, place_id)
+);
 
 -- ---------- Partners ----------------------------------------------
 create table if not exists public.partners (
@@ -133,12 +153,18 @@ alter table public.places           enable row level security;
 alter table public.place_categories enable row level security;
 alter table public.events           enable row level security;
 alter table public.partners         enable row level security;
+alter table public.tours            enable row level security;
+alter table public.tour_stops       enable row level security;
 alter table public.contact_messages enable row level security;
 alter table public.subscribers      enable row level security;
 
 create policy "public read categories" on public.categories for select using (true);
 create policy "public read place_categories" on public.place_categories for select using (true);
 create policy "public read partners" on public.partners for select using (true);
+create policy "public read tours" on public.tours for select using (published or public.is_staff());
+create policy "public read tour_stops" on public.tour_stops for select using (true);
+create policy "staff write tours" on public.tours for all using (public.is_staff()) with check (public.is_staff());
+create policy "staff write tour_stops" on public.tour_stops for all using (public.is_staff()) with check (public.is_staff());
 create policy "public read places" on public.places for select using (published or public.is_staff());
 create policy "public read events" on public.events for select using (published or public.is_staff());
 
@@ -156,10 +182,22 @@ create or replace view public.places_with_categories
 with (security_invoker = true) as
 select p.*,
        coalesce(
-         jsonb_agg(jsonb_build_object('slug', c.slug, 'name', c.name, 'color', c.color, 'icon', c.icon)
+         jsonb_agg(jsonb_build_object('slug', c.slug, 'name', c.name, 'color', c.color, 'icon', c.icon, 'sort_order', c.sort_order)
                    order by c.sort_order) filter (where c.id is not null),
          '[]'::jsonb) as categories
 from public.places p
 left join public.place_categories pc on pc.place_id = p.id
 left join public.categories c on c.id = pc.category_id
 group by p.id;
+
+-- ---------- View: itineraret me ndalesat ----------------------------
+create or replace view public.tours_with_stops
+with (security_invoker = true) as
+select t.*,
+       coalesce(jsonb_agg(jsonb_build_object('slug', p.slug, 'name', p.name, 'lat', p.lat, 'lng', p.lng,
+                                             'images', p.images, 'catalog_no', p.catalog_no)
+                          order by ts.position) filter (where p.id is not null), '[]'::jsonb) as stops
+from public.tours t
+left join public.tour_stops ts on ts.tour_id = t.id
+left join public.places p on p.id = ts.place_id and p.published
+group by t.id;

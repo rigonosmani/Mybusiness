@@ -1,0 +1,77 @@
+[
+ {
+  "slug": "qyteti-i-vjeter",
+  "color": "#FFC72C",
+  "name": {
+   "sq": "Qyteti i vjetër",
+   "en": "The Old Town"
+  },
+  "description": {
+   "sq": "Xhami osmane, hamami, sahat kulla dhe shtëpitë tradicionale të çarshisë së vjetër.",
+   "en": "Ottoman mosques, the hammam, the clock tower and the traditional houses of the old bazaar."
+  },
+  "stops": [
+   "muzeu-i-pavaresise",
+   "xhamia-e-carshise",
+   "shatervani-i-qytetit",
+   "muzeu-i-kosoves",
+   "xhamia-e-jashar-pashes",
+   "hamami-i-madh",
+   "xhamia-sultan-mehmet-fatih",
+   "sahat-kulla",
+   "tyrbja-e-shehlereve-ne-prishtine",
+   "kompleksi-banimit-emin-gjiku",
+   "muzeu-etnologjik",
+   "kisha-ortodokse-e-shen-nikolles"
+  ]
+ },
+ {
+  "slug": "bulevardi",
+  "color": "#7FA7FF",
+  "name": {
+   "sq": "Bulevardi dhe sheshet",
+   "en": "The Boulevard and its squares"
+  },
+  "description": {
+   "sq": "Nga Sheshi Adem Jashari, përgjatë Bulevardit Nënë Tereza, deri te NEWBORN dhe Biblioteka Kombëtare.",
+   "en": "From Adem Jashari Square along Mother Teresa Boulevard to NEWBORN and the National Library."
+  },
+  "stops": [
+   "sheshi-adem-jashari",
+   "statuja-e-ibrahim-rugoves",
+   "hotel-union",
+   "teatri-kombetar-i-kosoves",
+   "statuja-e-skenderbeut",
+   "bulevardi-nene-tereza",
+   "sheshi-zahir-pajaziti",
+   "heroina-memorial",
+   "new-born",
+   "biblioteka-kombetare-e-kosoves",
+   "katedralja-nene-tereza"
+  ]
+ },
+ {
+  "slug": "art-bashkekohor",
+  "color": "#FF7A59",
+  "name": {
+   "sq": "Art bashkëkohor dhe murale",
+   "en": "Contemporary art and murals"
+  },
+  "description": {
+   "sq": "Galeri, hapësira të pavarura, kinema dhe murale që tregojnë Prishtinën e sotme.",
+   "en": "Galleries, independent spaces, a cinema and murals that show today’s Prishtina."
+  },
+  "stops": [
+   "galeria-kombetare-e-kosoves-qafa",
+   "muralet-hekurudha",
+   "teatri-oda",
+   "qendra-kulturore-e-femijeve",
+   "galeria-e-arteve-e-prishtines",
+   "kino-armata",
+   "muzeu-cast",
+   "reporting-house",
+   "galeria-kombetare-e-kosoves",
+   "stacioni-kulturor"
+  ]
+ }
+]
