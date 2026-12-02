@@ -1,9 +1,15 @@
 #EXTM3U
+# Kanalet shqip: YouTube zyrtar i secilit kanal (linku i marrë nga faqja zyrtare e kanalit).
+# Formati "youtube:ID_E_KANALIT" luan live-in aktual të kanalit kur transmeton.
+#EXTINF:-1 tvg-logo="" group-title="Kosovë",RTK
+youtube:UC-7Pkkj2UONr2tou1Wspl-g
+#EXTINF:-1 tvg-logo="" group-title="Kosovë",T7
+youtube:UCWJe7loIldFtmfaVHYaQw0g
+#EXTINF:-1 tvg-logo="" group-title="Kosovë",TV Prizreni
+youtube:UCvxK8ClLnx82Qin8DWSKXkw
+#EXTINF:-1 tvg-logo="" group-title="Shqipëri",TV Syri
+youtube:UCR73JFa9SrCxBpkmvE6BPyg
 #EXTINF:-1 tvg-logo="" group-title="Demo",Demo shumë cilësi (Mux)
 https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 #EXTINF:-1 tvg-logo="" group-title="Demo",Apple Bip-Bop
 https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8
-#EXTINF:-1 tvg-logo="" group-title="Demo",Demo Live (Akamai)
-https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8
-#EXTINF:-1 tvg-logo="" group-title="Filma demo",Big Buck Bunny (MP4)
-https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4
