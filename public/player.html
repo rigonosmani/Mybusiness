@@ -3,117 +3,230 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HLS Player</title>
+<title>TV Player</title>
 <style>
-  :root { --bg:#0f1115; --panel:#181b22; --text:#e8eaf0; --muted:#8a90a0; --accent:#3b82f6; --err:#ef4444; --ok:#22c55e; }
+  :root { --bg:#0f1115; --panel:#181b22; --panel2:#20242d; --line:#2a2f3a; --text:#e8eaf0; --muted:#8a90a0; --accent:#3b82f6; --err:#ef4444; --ok:#22c55e; }
   * { box-sizing: border-box; }
+  html, body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui, sans-serif; }
-  .wrap { max-width:960px; margin:0 auto; padding:16px; }
-  h1 { font-size:20px; margin:0 0 12px; }
-  .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-  input { flex:1 1 280px; min-width:0; padding:10px 12px; border-radius:8px; border:1px solid #2a2f3a; background:var(--panel); color:var(--text); }
-  button, select { padding:10px 14px; border-radius:8px; border:0; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
-  select { background:var(--panel); border:1px solid #2a2f3a; }
-  .player { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:16/9; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; flex:1 1 auto; }
+  header .tools { display:flex; gap:8px; flex-wrap:wrap; }
+  button, select, label.btn { padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font:inherit; font-size:14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  input[type=text], input[type=url], input[type=search] { padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; min-width:0; }
+  .app { display:grid; grid-template-columns: 300px 1fr; height: calc(100% - 58px); }
+  aside { border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
+  .filters { padding:12px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid var(--line); }
+  .filters input, .filters select { width:100%; }
+  .list { overflow-y:auto; flex:1; }
+  .ch { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; border-bottom:1px solid var(--line); }
+  .ch:hover { background:var(--panel); }
+  .ch.active { background:var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+  .ch img, .ch .ph { width:40px; height:40px; object-fit:contain; border-radius:6px; background:#000; flex:none; }
+  .ch .ph { display:grid; place-items:center; color:var(--muted); font-weight:700; font-size:13px; }
+  .ch .meta { min-width:0; }
+  .ch .name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ch .grp { color:var(--muted); font-size:12px; }
+  main { padding:16px; overflow-y:auto; min-width:0; }
+  .player { position:relative; background:#000; border-radius:12px; overflow:hidden; aspect-ratio:16/9; max-width:100%; }
   video { width:100%; height:100%; display:block; background:#000; }
   .live { position:absolute; top:10px; left:10px; background:var(--err); color:#fff; font-size:12px; font-weight:700; padding:3px 8px; border-radius:4px; display:none; }
-  .status { margin-top:10px; color:var(--muted); font-size:13px; }
+  .now { display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .now h2 { font-size:18px; margin:0; flex:1 1 auto; }
+  .status { margin-top:8px; color:var(--muted); font-size:13px; }
   .status.err { color:var(--err); } .status.ok { color:var(--ok); }
-  .presets { margin-top:14px; font-size:13px; color:var(--muted); }
-  .presets a { color:var(--accent); cursor:pointer; margin-right:12px; }
+  .empty { padding:16px; color:var(--muted); font-size:14px; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; width:min(520px, 92vw); }
+  dialog form { display:flex; flex-direction:column; gap:10px; }
+  dialog p { margin:0; color:var(--muted); font-size:13px; }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; height:auto; }
+    aside { border-right:0; border-top:1px solid var(--line); order:2; }
+    .list { max-height:60vh; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>HLS Player (test)</h1>
-  <div class="bar">
-    <input id="url" type="url" placeholder="Ngjit linkun .m3u8 ose .mp4 këtu">
-    <button id="load">Luaj</button>
-    <select id="quality" title="Cilësia"><option value="-1">Auto</option></select>
+<header>
+  <h1 id="brand">TV Player</h1>
+  <div class="tools">
+    <button id="openList" type="button">Ngarko listë</button>
+    <label class="btn" for="file">Hap skedar M3U</label>
+    <input id="file" type="file" accept=".m3u,.m3u8,.json,text/plain" hidden>
   </div>
-  <div class="player">
-    <video id="video" controls playsinline muted></video>
-    <span class="live" id="live">LIVE</span>
-  </div>
-  <div class="status" id="status">Gati.</div>
-  <div class="presets">
-    Stream-e testi:
-    <a data-src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Mux VOD (shumë cilësi)</a>
-    <a data-src="https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8">Akamai LIVE</a>
-    <a data-src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">MP4</a>
-  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="filters">
+      <input id="search" type="search" placeholder="Kërko kanal…">
+      <select id="group"><option value="">Të gjitha grupet</option></select>
+    </div>
+    <div class="list" id="list"><div class="empty">Duke ngarkuar kanalet…</div></div>
+  </aside>
+  <main>
+    <div class="player">
+      <video id="video" controls playsinline muted></video>
+      <span class="live" id="live">LIVE</span>
+    </div>
+    <div class="now">
+      <h2 id="nowName">—</h2>
+      <select id="quality" title="Cilësia"><option value="-1">Auto</option></select>
+    </div>
+    <div class="status" id="status">Zgjidh një kanal.</div>
+  </main>
 </div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <strong>Ngarko listën e kanaleve</strong>
+    <p>Link HTTPS te një skedar M3U ose JSON. Serveri duhet të lejojë domenin tënd (CORS).</p>
+    <input id="listUrl" type="url" placeholder="https://.../kanalet.m3u">
+    <div style="display:flex; gap:8px; justify-content:flex-end">
+      <button value="cancel" type="submit">Anulo</button>
+      <button value="ok" class="primary" type="submit">Ngarko</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
 (function () {
-  var video = document.getElementById('video');
-  var input = document.getElementById('url');
-  var qSel = document.getElementById('quality');
-  var statusEl = document.getElementById('status');
-  var liveEl = document.getElementById('live');
-  var hls = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var video = $('video'), statusEl = $('status'), liveEl = $('live'), qSel = $('quality');
+  var hls = null, channels = [], current = -1;
 
   function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
 
-  function resetQuality() { qSel.innerHTML = '<option value="-1">Auto</option>'; }
-
-  function load(src) {
-    if (!src) { setStatus('Shkruaj një link.', 'err'); return; }
-    if (hls) { hls.destroy(); hls = null; }
-    resetQuality(); liveEl.style.display = 'none';
-    setStatus('Duke ngarkuar…');
-
-    var isHls = /\.m3u8(\?|$)/i.test(src);
-    if (isHls && window.Hls && Hls.isSupported()) {
-      hls = new Hls({ lowLatencyMode: true, backBufferLength: 60 });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, function (e, data) {
-        data.levels.forEach(function (l, i) {
-          var o = document.createElement('option');
-          o.value = i; o.textContent = (l.height ? l.height + 'p' : 'Niveli ' + i) + (l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : '');
-          qSel.appendChild(o);
-        });
-        video.play().catch(function () {});
-        setStatus('Po luhet · ' + data.levels.length + ' cilësi', 'ok');
-      });
-      hls.on(Hls.Events.LEVEL_LOADED, function (e, data) {
-        liveEl.style.display = data.details.live ? 'block' : 'none';
-      });
-      hls.on(Hls.Events.ERROR, function (e, data) {
-        if (!data.fatal) return;
-        var code = data.response && data.response.code;
-        if (data.details === 'manifestLoadError' || data.details === 'manifestLoadTimeOut' || data.details === 'manifestParsingError') {
-          setStatus((code === 403 || code === 401)
-            ? 'Serveri e refuzoi (' + code + '): ky stream nuk lejon të luhet në faqe të tjera.'
-            : code === 404 ? 'Linku nuk ekziston (404). Kontrollo adresën.'
-            : 'Linku nuk u hap (' + (code || 'CORS ose rrjet') + '). Serveri ndoshta nuk lejon faqe të tjera.', 'err');
-          hls.destroy(); hls = null; return;
-        }
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) { setStatus('Gabim rrjeti, po provoj prapë… (' + data.details + ')', 'err'); hls.startLoad(); }
-        else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { setStatus('Gabim media, po rikuperoj…', 'err'); hls.recoverMediaError(); }
-        else { setStatus('Gabim fatal: ' + data.details, 'err'); hls.destroy(); hls = null; }
-      });
-    } else {
-      // Safari/iOS luan HLS vetë; MP4 luhet direkt
-      video.src = src;
-      video.play().then(function () { setStatus('Po luhet', 'ok'); })
-        .catch(function () { setStatus('Shtyp ▶ për të filluar', ''); });
+  // ---------- Leximi i listës ----------
+  function parseM3U(text) {
+    var out = [], lines = text.split(/\r?\n/), info = null;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      if (line.indexOf('#EXTINF') === 0) {
+        var attr = function (k) { var m = line.match(new RegExp(k + '="([^"]*)"')); return m ? m[1] : ''; };
+        var comma = line.lastIndexOf(',');
+        info = { name: (comma >= 0 ? line.slice(comma + 1) : '').trim() || attr('tvg-name') || 'Kanal',
+                 logo: attr('tvg-logo'), group: attr('group-title') || 'Të tjera' };
+      } else if (line[0] !== '#') {
+        var ch = info || { name: line.split('/').pop(), logo: '', group: 'Të tjera' };
+        ch.url = line; out.push(ch); info = null;
+      }
     }
-    try { history.replaceState(null, '', '?src=' + encodeURIComponent(src)); } catch (e) {}
+    return out;
+  }
+  function parseList(text) {
+    var t = text.trim();
+    if (t[0] === '[' || t[0] === '{') {
+      var j = JSON.parse(t); var arr = Array.isArray(j) ? j : (j.channels || []);
+      return arr.map(function (c) { return { name: c.name || 'Kanal', url: c.url, logo: c.logo || '', group: c.group || 'Të tjera' }; })
+                .filter(function (c) { return c.url; });
+    }
+    return parseM3U(t);
   }
 
-  qSel.addEventListener('change', function () { if (hls) hls.currentLevel = parseInt(qSel.value, 10); });
-  document.getElementById('load').addEventListener('click', function () { load(input.value.trim()); });
-  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') load(input.value.trim()); });
-  document.querySelectorAll('.presets a').forEach(function (a) {
-    a.addEventListener('click', function () { input.value = a.dataset.src; load(a.dataset.src); });
-  });
-  video.addEventListener('error', function () { if (!hls) setStatus('Videoja nuk u ngarkua (link i gabuar ose CORS).', 'err'); });
+  function setChannels(list, source) {
+    channels = list;
+    var groups = Array.from(new Set(list.map(function (c) { return c.group; })));
+    $('group').innerHTML = '<option value="">Të gjitha grupet (' + list.length + ')</option>' +
+      groups.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    render();
+    setStatus(list.length + ' kanale u ngarkuan' + (source ? ' nga ' + source : '') + '.', 'ok');
+    if (list.length) play(0);
+  }
 
-  var initial = new URLSearchParams(location.search).get('src') || 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8';
-  input.value = initial; load(initial);
+  function loadListUrl(url) {
+    setStatus('Duke ngarkuar listën…');
+    fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (t) { setChannels(parseList(t), url.split('/').pop()); })
+      .catch(function (e) { setStatus('Lista nuk u ngarkua (' + e.message + '). Kontrollo linkun dhe CORS.', 'err'); });
+  }
+
+  // ---------- Lista në ekran ----------
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render() {
+    var q = $('search').value.toLowerCase(), g = $('group').value, html = '';
+    channels.forEach(function (c, i) {
+      if (g && c.group !== g) return;
+      if (q && c.name.toLowerCase().indexOf(q) < 0) return;
+      var icon = c.logo ? '<img src="' + esc(c.logo) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=ph>TV</div>\'">'
+                        : '<div class="ph">' + esc(c.name.slice(0, 2).toUpperCase()) + '</div>';
+      html += '<div class="ch' + (i === current ? ' active' : '') + '" data-i="' + i + '">' + icon +
+              '<div class="meta"><div class="name">' + esc(c.name) + '</div><div class="grp">' + esc(c.group) + '</div></div></div>';
+    });
+    $('list').innerHTML = html || '<div class="empty">Asnjë kanal.</div>';
+  }
+
+  // ---------- Luajtja ----------
+  function play(i) {
+    var c = channels[i]; if (!c) return;
+    current = i; render(); $('nowName').textContent = c.name;
+    if (hls) { hls.destroy(); hls = null; }
+    qSel.innerHTML = '<option value="-1">Auto</option>'; liveEl.style.display = 'none';
+    setStatus('Duke hapur ' + c.name + '…');
+
+    if (location.protocol === 'https:' && c.url.indexOf('http://') === 0) {
+      setStatus('Ky kanal është http://. Faqet https lejojnë vetëm stream-e https://.', 'err'); return;
+    }
+    var isHls = /\.m3u8(\?|$)/i.test(c.url);
+    if (isHls && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ lowLatencyMode: true, backBufferLength: 60 });
+      hls.loadSource(c.url); hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, function (e, d) {
+        d.levels.forEach(function (l, k) {
+          var o = document.createElement('option'); o.value = k;
+          o.textContent = (l.height ? l.height + 'p' : 'Niveli ' + k) + (l.bitrate ? ' · ' + Math.round(l.bitrate / 1000) + ' kbps' : '');
+          qSel.appendChild(o);
+        });
+        video.play().catch(function () {}); setStatus('Po luhet · ' + d.levels.length + ' cilësi', 'ok');
+      });
+      hls.on(Hls.Events.LEVEL_LOADED, function (e, d) { liveEl.style.display = d.details.live ? 'block' : 'none'; });
+      hls.on(Hls.Events.ERROR, function (e, d) {
+        if (!d.fatal) return;
+        var code = d.response && d.response.code;
+        if (/^manifest/.test(d.details)) {
+          setStatus(code === 403 || code === 401 ? 'Serveri e refuzoi (' + code + '): ky stream nuk lejon domenin tënd.'
+                   : code === 404 ? 'Kanali nuk u gjet (404).'
+                   : 'Kanali nuk u hap (' + (code || 'CORS ose rrjet') + ').', 'err');
+          hls.destroy(); hls = null; return;
+        }
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR) { setStatus('Gabim rrjeti, po provoj prapë…', 'err'); hls.startLoad(); }
+        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) { setStatus('Gabim media, po rikuperoj…', 'err'); hls.recoverMediaError(); }
+        else { setStatus('Gabim: ' + d.details, 'err'); hls.destroy(); hls = null; }
+      });
+    } else {
+      video.src = c.url;
+      video.play().then(function () { setStatus('Po luhet', 'ok'); }).catch(function () { setStatus('Shtyp ▶ për të filluar'); });
+    }
+  }
+  video.addEventListener('error', function () { if (!hls && current >= 0) setStatus('Kanali nuk u hap (format i pambështetur ose CORS).', 'err'); });
+
+  // ---------- Kontrollet ----------
+  $('list').addEventListener('click', function (e) { var el = e.target.closest('.ch'); if (el) play(+el.dataset.i); });
+  $('search').addEventListener('input', render);
+  $('group').addEventListener('change', render);
+  qSel.addEventListener('change', function () { if (hls) hls.currentLevel = parseInt(qSel.value, 10); });
+  $('openList').addEventListener('click', function () { $('dlg').showModal(); });
+  $('dlg').addEventListener('close', function () { if ($('dlg').returnValue === 'ok' && $('listUrl').value) loadListUrl($('listUrl').value.trim()); });
+  $('file').addEventListener('change', function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () {
+      try { setChannels(parseList(r.result), f.name); } catch (e) { setStatus('Skedari nuk u lexua: ' + e.message, 'err'); }
+    }; r.readAsText(f);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowDown' && current < channels.length - 1) play(current + 1);
+    if (e.key === 'ArrowUp' && current > 0) play(current - 1);
+  });
+
+  // ---------- Nisja ----------
+  // ?list=https://.../kanalet.m3u  ose  ?src=https://.../stream.m3u8  ; përndryshe kanalet.m3u pranë faqes
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('src')) setChannels([{ name: 'Stream', url: qs.get('src'), logo: '', group: 'Link' }]);
+  else loadListUrl(qs.get('list') || 'kanalet.m3u');
 })();
 </script>
 </body>
