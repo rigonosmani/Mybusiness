@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   // The repo root also has a package-lock.json (older site); pin tracing to this app.
   outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
+  // Type-check only the app during `next build` (tests/scripts need dev-only packages).
+  typescript: { tsconfigPath: "tsconfig.build.json" },
+  // Lint runs separately (`npm run lint`); production installs have no ESLint.
+  eslint: { ignoreDuringBuilds: true },
   async headers() {
     return [
       {

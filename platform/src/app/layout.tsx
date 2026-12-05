@@ -5,7 +5,7 @@ import { Providers } from "@/components/providers";
 import type { Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: { default: "Kometa — demo sportsbook & casino", template: "%s · Kometa" },
+  title: { default: "Kometa — sportsbook & casino", template: "%s · Kometa" },
   description: "Demo-credit sportsbook and casino. Credits have no monetary value.",
   icons: { icon: "/logo.svg" },
   robots: { index: false, follow: false },
