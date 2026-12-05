@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
   typescript: { tsconfigPath: "tsconfig.build.json" },
   // Lint runs separately (`npm run lint`); production installs have no ESLint.
   eslint: { ignoreDuringBuilds: true },
+  // Shared hosting (src/index.js builds on the server): one build worker, lower memory.
+  ...(process.env.KOMETA_LOW_RESOURCES === "1"
+    ? { experimental: { cpus: 1, workerThreads: false, webpackMemoryOptimizations: true } }
+    : {}),
   async headers() {
     return [
       {
